@@ -1,6 +1,15 @@
 const path = require("path");
 
 const express = require("express");
+const knex = require("knex");
+
+const db = knex({
+  client: "sqlite3",
+  connection: {
+    filename: path.join(__dirname, "database", "tasks.sqlite3"),
+  },
+  useNullAsDefault: true,
+});
 
 const app = express();
 app.use(express.static("public"));
@@ -9,10 +18,17 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-app.get("/user-count", (req, res) => {
-  res.json({
-    userCount: 25,
-  });
+app.get("/user-count", async (req, res) => {
+  try {
+    const result = await db("user").count("* as userCount").first();
+
+    res.json({
+      userCount: result.userCount,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Database query failed" });
+  }
 });
 
 app.get("/courses", (req, res) => {
